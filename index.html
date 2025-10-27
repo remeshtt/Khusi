@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Happy Birthday Khusi</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&family=Great+Vibes&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pink:#ffc3e1;
+      --hotpink:#ff4fa0;
+      --text:#5a2a4a;
+      --white:#fff;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{
+      background: var(--pink);
+      min-height:100dvh;
+      font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      display:grid;
+      place-items:center;
+      overflow-x:hidden;
+    }
+    main.container{
+      width:min(900px, 92%);
+      text-align:center;
+      padding:24px 16px 56px;
+      position:relative;
+      z-index:2;
+    }
+    .hero-photo{
+      width:min(340px, 80%);
+      height:auto;
+      border-radius:26px;
+      box-shadow: 0 12px 36px rgba(0,0,0,.15);
+      border:6px solid var(--white);
+      margin:36px auto 18px;
+      display:block;
+      object-fit:cover;
+    }
+    .title{
+      font-size: clamp(30px, 6vw, 54px);
+      font-weight:800;
+      letter-spacing:.5px;
+    }
+    .title span{
+      color: var(--hotpink);
+      text-shadow: 0 2px 0 rgba(0,0,0,.06);
+    }
+    .gift-btn{
+      margin:30px auto 0;
+      display:inline-flex;
+      align-items:center;
+      gap:12px;
+      background: var(--white);
+      padding:16px 20px;
+      border:none;
+      border-radius:18px;
+      cursor:pointer;
+      font-size:17px;
+      font-weight:700;
+      box-shadow: 0 12px 24px rgba(0,0,0,.12);
+      transition: transform .15s ease, box-shadow .15s ease;
+      user-select:none;
+    }
+    .gift-btn:hover{ transform: translateY(-2px); box-shadow: 0 16px 28px rgba(0,0,0,.16); }
+    .gift-emoji{ font-size:28px; line-height:1; }
+    .sky-message{
+      position: fixed;
+      inset: 0;
+      display:grid;
+      place-items:center;
+      pointer-events:none;
+      opacity:0;
+      transition: opacity .5s ease;
+      z-index:3;
+    }
+    .sky-message.show{ opacity:1; }
+    .msg-wrap{
+      text-align:center;
+      transform: translateY(-6vh) scale(0.98);
+      animation: pop 700ms ease forwards;
+    }
+    @keyframes pop {
+      to { transform: translateY(0) scale(1); }
+    }
+    .msg-big{
+      font-family: "Great Vibes", cursive;
+      font-size: clamp(42px, 8vw, 88px);
+      color: var(--hotpink);
+      text-shadow: 0 2px 0 rgba(0,0,0,.05), 0 10px 30px rgba(0,0,0,.15);
+      letter-spacing:1px;
+    }
+    .msg-small{
+      margin-top:6px;
+      font-weight:600;
+      font-size: clamp(14px, 2.5vw, 18px);
+      color:#7b3a61;
+    }
+    /* Fireworks canvas covers screen */
+    #fw{ position:fixed; inset:0; z-index:1; pointer-events:none; }
+    /* confetti burst overlay above everything */
+    #confetti{ position:fixed; inset:0; z-index:4; pointer-events:none; }
+    /* subtle sparkles background */
+    .sparkle{
+      position:fixed; inset:0; pointer-events:none; z-index:0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(255,255,255,.35) 0 2px, transparent 3px),
+        radial-gradient(circle at 80% 20%, rgba(255,255,255,.35) 0 1.5px, transparent 2.5px),
+        radial-gradient(circle at 60% 70%, rgba(255,255,255,.35) 0 2px, transparent 3px),
+        radial-gradient(circle at 30% 80%, rgba(255,255,255,.35) 0 1.8px, transparent 2.8px);
+      background-size: 300px 300px, 260px 260px, 360px 360px, 320px 320px;
+      animation: twinkle 6s linear infinite;
+      opacity:.5;
+    }
+    @keyframes twinkle {
+      0%,100%{ filter:brightness(1); }
+      50%{ filter:brightness(1.25); }
+    }
+    .hint{ margin-top:14px; font-size:13px; opacity:.7; }
+  </style>
+</head>
+<body>
+  <canvas id="fw"></canvas>
+  <canvas id="confetti"></canvas>
+  <div class="sparkle" aria-hidden="true"></div>
+
+  <main class="container">
+    <img src="photo.jpg" alt="Khusi" class="hero-photo" />
+    <h1 class="title">Happy Birthday <span>Khusi</span></h1>
+
+    <button id="giftBtn" class="gift-btn" aria-label="Open your gift">
+      <span class="gift-emoji">🎁</span>
+      <span>Open your gift</span>
+    </button>
+
+    <div class="hint">Click the gift for a cute sky surprise</div>
+  </main>
+
+  <!-- Sky message that appears on click -->
+  <section id="sky" class="sky-message" aria-hidden="true">
+    <div class="msg-wrap">
+      <div class="msg-big">Happy Birthday Khusi</div>
+      <div class="msg-small">Wishing you a day full of smiles, sparkle, and joy</div>
+    </div>
+  </section>
+
+  <script>
+    // ====== Fireworks on background ======
+    const fw = document.getElementById('fw');
+    const ctx = fw.getContext('2d');
+    let W, H, particles = [], rockets = [];
+
+    function resize(){
+      W = fw.width = innerWidth;
+      H = fw.height = innerHeight;
+    }
+    addEventListener('resize', resize); resize();
+
+    function rand(min, max){ return Math.random() * (max - min) + min; }
+
+    function launch(){
+      rockets.push({
+        x: rand(W*0.2, W*0.8),
+        y: H + 10,
+        vx: rand(-1, 1),
+        vy: rand(-9.5, -12.5),
+        color: `hsl(${Math.floor(rand(300, 350))},95%,62%)`,
+        exploded: false,
+        peak: rand(H*0.25, H*0.5)
+      });
+    }
+
+    function explode(rx, ry, color){
+      const count = 90;
+      for(let i=0;i<count;i++){
+        const angle = (Math.PI*2) * (i/count) + rand(-0.1,0.1);
+        const speed = rand(2, 5.2);
+        particles.push({
+          x: rx, y: ry,
+          vx: Math.cos(angle)*speed,
+          vy: Math.sin(angle)*speed,
+          life: rand(60, 100),
+          alpha: 1,
+          color,
+          size: rand(1.8,3.2),
+          gravity: 0.035
+        });
+      }
+    }
+
+    let last = 0, acc = 0;
+    function loop(ts){
+      const dt = Math.min(32, ts - last); last = ts; acc += dt;
+
+      ctx.clearRect(0,0,W,H);
+
+      // auto launch occasionally
+      if(acc > 700){
+        launch(); acc = 0;
+      }
+
+      // update rockets
+      for(let i=rockets.length-1;i>=0;i--){
+        const r = rockets[i];
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy += 0.06; // gravity
+        // draw rocket
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.2, 0, Math.PI*2);
+        ctx.fill();
+
+        if(r.y <= r.peak || r.vy > -1){
+          explode(r.x, r.y, r.color);
+          rockets.splice(i,1);
+        }
+      }
+
+      // update particles
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.gravity;
+        p.alpha -= 0.012;
+        p.life--;
+        if(p.life<=0 || p.alpha<=0){
+          particles.splice(i,1);
+          continue;
+        }
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI*2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    // ====== Confetti burst on gift click + show message ======
+    const conf = document.getElementById('confetti');
+    const c2 = conf.getContext('2d');
+    let confetti = [], confActive = false;
+
+    function confettiBurst(x, y){
+      conf.width = innerWidth; conf.height = innerHeight;
+      confetti = [];
+      const n = 180;
+      for(let i=0;i<n;i++){
+        confetti.push({
+          x, y,
+          vx: rand(-6,6),
+          vy: rand(-10, -4),
+          g: rand(0.15, 0.35),
+          size: rand(4,8),
+          rot: rand(0, Math.PI*2),
+          vr: rand(-0.2,0.2),
+          color: `hsl(${Math.floor(rand(0,360))}, 95%, 62%)`,
+          life: rand(70,120)
+        });
+      }
+      confActive = true;
+      animateConfetti();
+    }
+
+    function animateConfetti(){
+      if(!confActive) return;
+      c2.clearRect(0,0,conf.width,conf.height);
+      for(let i=confetti.length-1;i>=0;i--){
+        const p = confetti[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += p.g;
+        p.rot += p.vr;
+        p.life--;
+        if(p.life<=0 || p.y>conf.height+20){ confetti.splice(i,1); continue; }
+
+        c2.save();
+        c2.translate(p.x, p.y);
+        c2.rotate(p.rot);
+        c2.fillStyle = p.color;
+        c2.fillRect(-p.size/2, -p.size/2, p.size, p.size);
+        c2.restore();
+      }
+      if(confetti.length>0) requestAnimationFrame(animateConfetti);
+      else confActive = false;
+    }
+
+    // ====== Gift button logic ======
+    const btn = document.getElementById('giftBtn');
+    const sky = document.getElementById('sky');
+
+    btn.addEventListener('click', (e) => {
+      // position for confetti from button center
+      const rect = btn.getBoundingClientRect();
+      const x = rect.left + rect.width/2;
+      const y = rect.top + rect.height/2;
+      confettiBurst(x, y);
+
+      // trigger a couple of big fireworks near top sky
+      explode(innerWidth*0.3, innerHeight*0.28, 'hsl(330,95%,62%)');
+      explode(innerWidth*0.7, innerHeight*0.32, 'hsl(345,95%,62%)');
+
+      // show stylish message
+      sky.classList.add('show');
+      sky.setAttribute('aria-hidden','false');
+
+      // small shake to button for delight
+      btn.animate(
+        [{ transform:'translateY(0)' }, { transform:'translateY(-3px)' }, { transform:'translateY(0)' }],
+        { duration: 320, easing:'ease' }
+      );
+    });
+  </script>
+</body>
+</html>
